@@ -1,102 +1,172 @@
 {% extends 'base.html' %}
-{% load static %}
 
-{% block title %} Todo {% endblock %}
+{% block title %}My tasks · Daymark{% endblock %}
 
 {% block content %}
-<body>
+<main class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+        <a class="brand" href="{% url 'todo:index' %}" aria-label="Daymark home">
+            <span class="brand-mark" aria-hidden="true">d.</span>
+            <span>daymark</span>
+        </a>
 
-<div class="container">
+        <div class="sidebar-label">WORKSPACE</div>
+        <a class="nav-link active" href="{% url 'todo:index' %}" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+            My tasks
+        </a>
+        <div class="sidebar-note">
+            <span class="note-icon" aria-hidden="true">✦</span>
+            <p><strong>A little progress<br>adds up.</strong><br><span>Keep showing up for your goals.</span></p>
+        </div>
 
-    <div class="card">
-
-        <div class="card-header">
-
-            <h1>📝 My Todo List</h1>
-
+        <div class="sidebar-bottom">
+            <div class="profile-avatar" aria-hidden="true">{{ request.user.username|first|upper }}</div>
+            <div class="profile-copy"><strong>{{ request.user.username }}</strong><span>Your personal space</span></div>
             <form method="post" action="{% url 'accounts:logout' %}">
                 {% csrf_token %}
-                <button type="submit" class="logout-btn">
-                    Logout
+                <button type="submit" class="icon-button logout-icon" aria-label="Log out" title="Log out">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3m9-8h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/></svg>
                 </button>
             </form>
-
         </div>
+    </aside>
 
-        <!-- Create Task -->
-        <form method="POST" action="{% url 'todo:create_task' %}" class="todo-form">
-            {% csrf_token %}
+    <section class="main-panel">
+        <header class="topbar">
+            <p><span class="topbar-dot"></span> A clearer day starts here</p>
+            <time id="today-date"></time>
+        </header>
 
-            <input
-                type="text"
-                name="title"
-                placeholder="Enter task title"
-                required
-            >
+        <div class="content-wrap">
+            <section class="welcome-block">
+                <div>
+                    <p class="eyebrow">YOUR TASKS, YOUR PACE</p>
+                    <h1>Make room for<br><span>what matters.</span></h1>
+                    <p class="welcome-copy">Small steps turn into big things. What would you like to get done today?</p>
+                </div>
+                <div class="hero-art" aria-hidden="true">
+                    <div class="hero-sun"></div>
+                    <div class="hero-orbit orbit-one"></div>
+                    <div class="hero-orbit orbit-two"></div>
+                    <span class="hero-star star-one">✳</span><span class="hero-star star-two">✦</span>
+                    <span class="hero-check">✓</span>
+                </div>
+            </section>
 
-            <button type="submit">Add</button>
-        </form>
+            <section class="stats-grid" aria-label="Task summary">
+                <article class="stat-card">
+                    <div class="stat-icon icon-total" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></div>
+                    <div><span class="stat-label">All tasks</span><strong>{{ tasks|length }}</strong></div>
+                </article>
+                <article class="stat-card">
+                    <div class="stat-icon icon-progress" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></div>
+                    <div><span class="stat-label">Still to do</span><strong>{{ open_count }}</strong></div>
+                </article>
+                <article class="stat-card">
+                    <div class="stat-icon icon-done" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg></div>
+                    <div><span class="stat-label">Completed</span><strong>{{ completed_count }}</strong></div>
+                </article>
+            </section>
 
-        <!-- Todo List -->
-        <div class="todo-list">
-
-            {% for task in tasks %}
-
-            <div class="todo-item">
-
-                <div class="todo-left">
-
-                    {% if task.completed == True %}
-                        <span class="done">✔</span>
-                        <span class="completed">{{ task.title }}</span>
-                    {% else %}
-                        <span class="pending">○</span>
-                        <span>{{ task.title }}</span>
-                    {% endif %}
-
+            <section class="task-panel" aria-labelledby="task-heading">
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">THE PLAN</p>
+                        <h2 id="task-heading">Your task list <span class="task-count">{{ tasks|length }}</span></h2>
+                    </div>
+                    <label class="search-box">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+                        <input id="task-search" type="search" placeholder="Find a task..." aria-label="Search tasks">
+                    </label>
                 </div>
 
-                <div class="actions">
+                <form method="post" action="{% url 'todo:create_task' %}" class="create-form">
+                    {% csrf_token %}
+                    <span class="create-plus" aria-hidden="true">+</span>
+                    <input type="text" name="title" maxlength="120" placeholder="Add a task to your list..." aria-label="New task title" required>
+                    <button type="submit">Add task <span aria-hidden="true">↗</span></button>
+                </form>
 
-                    {% if not task.completed %}
-                    <a href="{% url 'todo:complete_task' task.id %}" class="complete">
-                        Done
-                    </a>
-                    {% else %}
-                    <a href="{% url 'todo:not_complete_task' task.id %}" class="undone">
-                        undone 
-                    </a>
-                    {% endif %}
-
-
-                    <a href="{% url 'todo:update_task' task.id %}" class="edit">
-                        Edit
-                    </a>
-                    
-                    <form method="post" action="{% url 'todo:delete_task' task.id %}" style="display:inline;">
-                        {% csrf_token %}
-                        <button type="submit" class="delete">
-                            Delete
-                        </button>
-                    </form>
+                <div class="filter-row" role="group" aria-label="Filter tasks">
+                    <button type="button" class="filter-button selected" data-filter="all" aria-pressed="true">All <span>{{ tasks|length }}</span></button>
+                    <button type="button" class="filter-button" data-filter="open" aria-pressed="false">To do <span>{{ open_count }}</span></button>
+                    <button type="button" class="filter-button" data-filter="completed" aria-pressed="false">Completed <span>{{ completed_count }}</span></button>
                 </div>
 
-            </div>
-
-            {% empty %}
-
-            <div class="empty">
-                No tasks yet 🎉
-            </div>
-
-            {% endfor %}
-
+                <div class="task-list" id="task-list">
+                    {% for task in tasks %}
+                    <article class="task-row{% if task.completed %} is-completed{% endif %}" data-status="{% if task.completed %}completed{% else %}open{% endif %}" data-title="{{ task.title|lower }}">
+                        <form method="post" action="{% if task.completed %}{% url 'todo:not_complete_task' task.id %}{% else %}{% url 'todo:complete_task' task.id %}{% endif %}" class="toggle-form">
+                            {% csrf_token %}
+                            <button type="submit" class="task-check{% if task.completed %} checked{% endif %}" aria-label="{% if task.completed %}Mark {{ task.title }} as to do{% else %}Complete {{ task.title }}{% endif %}" title="{% if task.completed %}Mark as to do{% else %}Mark complete{% endif %}">
+                                {% if task.completed %}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg>{% endif %}
+                            </button>
+                        </form>
+                        <div class="task-copy">
+                            <span class="task-title">{{ task.title }}</span>
+                            <span class="task-meta">Added {{ task.created_date|date:"M j" }}</span>
+                        </div>
+                        <div class="task-actions">
+                            <a class="task-action edit-action" href="{% url 'todo:update_task' task.id %}" aria-label="Edit {{ task.title }}" title="Edit task"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.5-1 10.2-10.2a2.1 2.1 0 0 0-3-3L5.5 16 4 20Z"/></svg></a>
+                            <form method="post" action="{% url 'todo:delete_task' task.id %}" onsubmit="return confirm('Delete this task? This cannot be undone.');">
+                                {% csrf_token %}
+                                <button type="submit" class="task-action delete-action" aria-label="Delete {{ task.title }}" title="Delete task"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5.5 7l1 13h11l1-13M9 7V4h6v3"/></svg></button>
+                            </form>
+                        </div>
+                    </article>
+                    {% empty %}
+                    <div class="empty-state" id="empty-state">
+                        <div class="empty-illustration" aria-hidden="true"><span>✓</span></div>
+                        <h3>A fresh start</h3>
+                        <p>Your list is clear. Add your first task above and make today count.</p>
+                    </div>
+                    {% endfor %}
+                    <div class="empty-state search-empty" id="search-empty" hidden>
+                        <h3>No matching tasks</h3><p>Try another search or switch to a different filter.</p>
+                    </div>
+                </div>
+            </section>
+            <footer class="page-footer">One thing at a time. You’ve got this <span aria-hidden="true">✦</span></footer>
         </div>
+    </section>
+</main>
+{% endblock %}
 
-    </div>
+{% block scripts %}
+<script>
+(() => {
+    const date = document.getElementById('today-date');
+    if (date) date.textContent = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
 
-</div>
+    const rows = [...document.querySelectorAll('.task-row')];
+    const search = document.getElementById('task-search');
+    const filters = [...document.querySelectorAll('.filter-button')];
+    const noResults = document.getElementById('search-empty');
+    let currentFilter = 'all';
 
-</body>
-</html>
+    function updateTasks() {
+        const query = (search?.value || '').trim().toLocaleLowerCase();
+        let visibleCount = 0;
+        rows.forEach(row => {
+            const matchesFilter = currentFilter === 'all' || row.dataset.status === currentFilter;
+            const matchesSearch = row.dataset.title.includes(query);
+            const visible = matchesFilter && matchesSearch;
+            row.hidden = !visible;
+            if (visible) visibleCount++;
+        });
+        if (noResults) noResults.hidden = visibleCount !== 0 || rows.length === 0;
+    }
+    filters.forEach(button => button.addEventListener('click', () => {
+        currentFilter = button.dataset.filter;
+        filters.forEach(item => {
+            const selected = item === button;
+            item.classList.toggle('selected', selected);
+            item.setAttribute('aria-pressed', String(selected));
+        });
+        updateTasks();
+    }));
+    search?.addEventListener('input', updateTasks);
+})();
+</script>
 {% endblock %}

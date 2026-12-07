@@ -1,37 +1,29 @@
 {% extends 'base.html' %}
-{% load static %}
 
-{% block title %} Edit Task {% endblock %}
+{% block title %}Edit task · Daymark{% endblock %}
 
 {% block content %}
-
-<div class="container">
-
-    <div class="card">
-
-        <h1>✏️ Edit Task</h1>
-
-        <form method="POST" class="todo-form">
+<main class="edit-page">
+    <a class="edit-back" href="{% url 'todo:index' %}"><span aria-hidden="true">←</span> Back to your tasks</a>
+    <section class="edit-card">
+        <div class="edit-badge" aria-hidden="true">✎</div>
+        <p class="eyebrow">A SMALL STEP FORWARD</p>
+        <h1>Edit your task</h1>
+        <p class="edit-intro">Make a quick change and keep moving.</p>
+        <form method="post" class="edit-form">
             {% csrf_token %}
-
             {% for field in form %}
-                {{ field }}
+                <div class="edit-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}<div class="field-error">{{ field.errors }}</div>{% endif %}
+                </div>
             {% endfor %}
-
-            <button type="submit">
-                Update
-            </button>
-
+            <div class="edit-buttons">
+                <a href="{% url 'todo:index' %}">Cancel</a>
+                <button type="submit">Save changes <span aria-hidden="true">↗</span></button>
+            </div>
         </form>
-
-        <div class="back">
-            <a href="{% url 'todo:index' %}">
-                ← Back to Todo List
-            </a>
-        </div>
-
-    </div>
-
-</div>
-
+    </section>
+</main>
 {% endblock %}

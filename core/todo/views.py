@@ -22,7 +22,13 @@ class IndexView(LoginRequiredMixin, ListView):
         Returns only the todo items created by the logged-in user.
         """
 
-        return Tasks.objects.filter(user=self.request.user)
+        return Tasks.objects.filter(user=self.request.user).order_by("-created_date")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["completed_count"] = sum(1 for task in context["tasks"] if task.completed)
+        context["open_count"] = len(context["tasks"]) - context["completed_count"]
+        return context
 
 
 class TodoCreateView(LoginRequiredMixin, CreateView):
@@ -76,14 +82,14 @@ class TodoComplete(LoginRequiredMixin, View):
     model = Tasks
     success_url = reverse_lazy("todo:index")
 
-    def get(self, request, *args, **kwargs):
+    def post(self, request, *args, **kwargs):
         """
-        Finds the requested todo item and marks it as completed.
+        Marks one of the current user's tasks as completed.
         """
 
-        object = Tasks.objects.get(id=kwargs.get("pk"))
-        object.completed = True
-        object.save()
+        task = get_object_or_404(Tasks, id=kwargs.get("pk"), user=request.user)
+        task.completed = True
+        task.save(update_fields=["completed", "updated_date"])
         return redirect(self.success_url)
 
 
@@ -97,14 +103,14 @@ class TodoNotComplete(LoginRequiredMixin, View):
     model = Tasks
     success_url = reverse_lazy("todo:index")
 
-    def get(self, request, *args, **kwargs):
+    def post(self, request, *args, **kwargs):
         """
-        Finds the requested todo item and marks it as not completed.
+        Reopens one of the current user's completed tasks.
         """
 
-        object = Tasks.objects.get(id=kwargs.get("pk"))
-        object.completed = False
-        object.save()
+        task = get_object_or_404(Tasks, id=kwargs.get("pk"), user=request.user)
+        task.completed = False
+        task.save(update_fields=["completed", "updated_date"])
         return redirect(self.success_url)
 
 
